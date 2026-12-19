@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kas Atlası</title>
+<meta name="claude:search" content="Etkileşimli 3D insan kas anatomisi haritası. Gerçek anatomik verilerden üretilmiş erkek kas modelini döndürüp yakınlaştırarak kas gruplarına dokunuluyor; açılan pencerede kasın Latince ve Türkçe adı, görevi, zayıflık ve güçlülük etkileri ile evde yapılabilecek egzersizlerin mini animasyonları görülüyor. Koyu zemin üzerinde lifli kırmızı kaslar ve beyaz tendonlarla écorché tarzı bir anatomi atlası.">
+<meta name="description" content="Etkileşimli 3D kas anatomisi haritası ve evde güçlendirme egzersizleri.">
+<meta name="theme-color" content="#141210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kas Atlası">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/light-favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" id="touchIcon" href="icons/apple-touch-icon.png">
+<script>
+// iOS ana ekran ikonları sistem moduna göre kendiliğinden değişmez; ikon, "Ana Ekrana Ekle" anındaki moda göre seçilir.
+try{if(matchMedia('(prefers-color-scheme: light)').matches)document.getElementById('touchIcon').href='icons/light-apple-touch-icon.png'}catch(e){}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f5f2,#141210);--ink:light-dark(#1b1816,#f2ece5);--mute:light-dark(#5d5650,#b3aaa1);
+  --panel:light-dark(#ffffff,#1d1a18);--line:light-dark(#e4ddd5,#332e2a);
+  --red:#c8463d;--red2:light-dark(#a8342c,#ff7a63);--bone:#e6d8c8;--teal:light-dark(#0f766e,#4fd1c0);
+  --sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px);
+  --pw:min(440px,100vw)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#stage{position:fixed;inset:0;transition:right .35s ease}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute)}
+
+header{position:fixed;top:calc(14px + var(--sa-t));left:calc(16px + var(--sa-l));right:calc(16px + var(--sa-r));display:flex;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:3;transition:right .35s ease}
+header>*{pointer-events:auto}
+.brand h1{margin:0;font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:800;font-stretch:72%;letter-spacing:-.01em}
+.brand p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.tools button,.tools .grp{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 14px;font-weight:600;font-size:15px}
+.grp{display:flex;padding:0!important;overflow:hidden}
+.grp button{border:0;border-radius:0;min-width:44px}
+.grp button+button{border-left:1px solid var(--line)}
+#listBtn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.hint{position:fixed;left:calc(16px + var(--sa-l));bottom:calc(14px + var(--sa-b));margin:0;color:var(--mute);font-size:13px;max-width:34ch;z-index:2}
+.legend{display:flex;gap:14px;margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;background:#c4553f}
+.legend i.s{background:#ff7a4a}
+
+#tip{position:fixed;left:0;top:0;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;max-width:280px}
+
+#list{position:fixed;z-index:6;top:calc(74px + var(--sa-t));right:calc(16px + var(--sa-r));width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgb(0 0 0/.25);padding:8px}
+#list ul{list-style:none;margin:0;padding:0}
+#list button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;min-height:44px}
+#list button:hover{background:color-mix(in srgb,var(--red) 12%,transparent)}
+#list b{display:block;font-size:15px}
+#list .sec{font-size:13px;font-weight:700;color:var(--mute);padding:10px 12px 2px}
+.cred{display:block;margin-top:6px;font-size:11.5px;opacity:.8}.cred a{color:inherit}
+#list span{font-size:13px;color:var(--mute)}
+
+#panel{position:fixed;z-index:4;top:0;right:0;bottom:0;width:var(--pw);background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .35s ease;box-shadow:-20px 0 60px rgb(0 0 0/.18)}
+body.open #panel{transform:none}
+.phead{padding:calc(20px + var(--sa-t)) 22px 16px;border-bottom:1px solid var(--line);position:relative;background:var(--red);color:#fff8f2}
+.phead .reg{font-size:13px;font-weight:600;opacity:.85;margin:0}
+.phead h2{margin:6px 0 0;font-size:clamp(26px,3.4vw,34px);line-height:1.05;font-weight:800;font-stretch:78%;font-style:italic;padding-right:44px}
+.phead .tr{margin:4px 0 0;font-size:18px;font-weight:600}
+#pClose{position:absolute;top:calc(12px + var(--sa-t));right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgb(255 255 255/.16);color:#fff;font-size:24px;line-height:1}
+#pbody{flex:1;overflow:auto;padding:8px 22px calc(28px + var(--sa-b));overscroll-behavior:contain}
+#pbody section{padding:14px 0;border-bottom:1px solid var(--line)}
+#pbody h3{margin:0 0 6px;font-size:18px;font-weight:800;font-stretch:85%}
+#pbody ul,#pbody ol{margin:0;padding-left:20px}
+#pbody li{margin:4px 0}
+.weak h3{color:var(--red2)}
+.strong h3{color:var(--teal)}
+.cta{width:100%;margin:18px 0 8px;min-height:52px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:17px}
+.note{font-size:13px;color:var(--mute)}
+.back{border:0;background:none;padding:12px 0;min-height:44px;color:var(--mute);font-weight:600}
+.trainh{font-size:22px!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.chip{min-height:38px;border:1px solid var(--line);background:none;border-radius:999px;padding:0 14px;font-size:14px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ex{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ex.txt{padding-top:16px}
+.ex svg{width:100%;height:auto;max-height:260px;background:light-dark(#f3eee8,#26221f);border-radius:14px}
+.ex h4{margin:8px 0 0;font-size:18px}
+.ex .meta{margin:2px 0 6px;font-size:14px;color:var(--mute)}
+.ex .meta b{color:var(--ink)}
+.ex ol{font-size:15px}
+.ground{stroke:var(--mute);stroke-width:1;opacity:.5}
+.seg{stroke:var(--ink);stroke-width:6;stroke-linecap:round}
+.seg.hl{stroke:var(--red)}
+.far .seg{opacity:.35}
+.head{fill:var(--ink)}
+.hlj{fill:var(--red)}
+.eq{fill:light-dark(#3b3631,#cfc6bc);stroke:var(--ink);stroke-width:1.5}
+.eqh{fill:none;stroke:var(--ink);stroke-width:2.5}
+.band{stroke:var(--teal);stroke-width:2.5;stroke-linecap:round}
+.ball{fill:color-mix(in srgb,var(--teal) 55%,transparent);stroke:var(--teal);stroke-width:1.5}
+.mat{fill:color-mix(in srgb,var(--teal) 30%,transparent)}
+
+body.open .hint{display:none}
+@media (min-width:900px){
+  body.open #stage{right:var(--pw)}
+  body.open header{right:calc(var(--pw) + 16px)}
+}
+@media (max-width:899px){
+  #panel{top:auto;left:0;width:auto;height:min(68vh,640px);border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;transform:translateY(100%);overflow:hidden}
+  .phead{padding-top:18px}
+  #pClose{top:10px}
+  body.open .hint{display:none}
+  body.open #stage{bottom:min(60vh,560px)}
+  #stage{transition:bottom .35s ease}
+}
+@media (max-width:560px){
+  .brand p{display:none}
+  .tools .lbl{display:none}
+  .hint{font-size:12px}
+  .how,.legend{display:none!important}
+  .cred{font-size:10.5px;margin:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Kas Atlası</h1>
+    <p>43 kas grubu · gerçek anatomik model · dokun, öğren, güçlendir</p>
+  </div>
+  <div class="tools">
+    <div class="grp" role="group" aria-label="Görünüm">
+      <button type="button" id="vFront">Ön</button>
+      <button type="button" id="vBack">Arka</button>
+      <button type="button" id="vReset" aria-label="Görünümü sıfırla">⟲</button>
+    </div>
+    <div class="grp" role="group" aria-label="Yakınlaştırma">
+      <button type="button" id="zIn" aria-label="Yakınlaştır">+</button>
+      <button type="button" id="zOut" aria-label="Uzaklaştır">−</button>
+    </div>
+    <button type="button" id="listBtn" aria-expanded="false" aria-controls="list">Kaslar</button>
+  </div>
+</header>
+
+<div id="list" hidden><ul></ul></div>
+
+<div id="stage"></div>
+<div id="loading">3D model yükleniyor…</div>
+<div id="tip" hidden></div>
+
+<p class="hint"><span class="legend"><span><i></i>Kas</span><span><i class="s"></i>Seçili</span></span><span class="how">Sürükleyerek döndür, kaydırarak ya da iki parmakla yakınlaştır. Bir kasa dokun.</span><small class="cred">3D model: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D</a> © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; web için sadeleştirildi ve gruplandı.</small></p>
+
+<aside id="panel" aria-hidden="true" aria-labelledby="pLatin">
+  <div class="phead">
+    <p class="reg" id="pRegion"></p>
+    <h2 id="pLatin"></h2>
+    <p class="tr" id="pTr"></p>
+    <button type="button" id="pClose" aria-label="Kapat">×</button>
+  </div>
+  <div id="pbody"></div>
+</aside>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
